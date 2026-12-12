@@ -1,0 +1,17 @@
+.review-page { width: min(1100px, calc(100% - 32px)); margin: 32px auto; text-align: left; }
+.review-page h1 { font-size: 32px; margin: 0 0 12px; }
+.review-page h2 { font-size: 16px; }
+.rv-banner { padding: 12px 16px; border-radius: 8px; border: 2px dashed #d99a20; }
+.rv-banner.approved { border: 2px solid #2fae7a; }
+.rv-banner.rejected { border: 2px solid #d9534f; }
+.rv-checks { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 0; list-style: none; }
+.rv-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.rv-columns section { min-width: 0; }
+.review-page pre { max-height: 420px; overflow: auto; padding: 14px; border-radius: 8px; background: #111624; color: #e7eaf3; font: 13px/1.6 ui-monospace, Consolas, monospace; }
+.rv-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.rv-btn { padding: 10px 18px; border-radius: 8px; border: 1px solid #6758d2; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.rv-btn.primary { background: #6758d2; color: #fff; }
+.rv-btn.danger { border-color: #d9534f; }
+.rv-btn:disabled { opacity: .45; cursor: not-allowed; }
+.rv-revise { display: grid; gap: 8px; justify-items: start; margin-top: 16px; }
+.rv-revise textarea { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; }

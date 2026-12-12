@@ -4,7 +4,7 @@ import NewTask from './pages/NewTask.jsx';
 import Generate from './pages/Generate.jsx';
 import Logs from './pages/Logs.jsx';
 import Review from './pages/Review.jsx';
-import Report from './pages/Report.jsx';
+import Report from './pages/VerifiedReport.jsx';
 
 export default function App() {
   return (

@@ -1,3 +1,5 @@
+.logs, .logs-pre { text-align: left; }
+.logs, .logs-pre { text-align: left; }
 .logs { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; color: var(--text, #444); }
 .logs h1 { margin: 0 0 4px; color: var(--text-h, #111); font-size: 28px; }
 .logs .sub { margin: 0 0 16px; font-size: 15px; }

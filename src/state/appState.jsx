@@ -14,11 +14,21 @@ const initialGeneration = {
   firstAttempt: null, // untouched first output (single-shot baseline)
 };
 
+// Person 2 (Screen 4): result of running the testbench on the clean and buggy RTL via POST /api/simulate
+const initialSimulation = {
+  status: 'idle', // idle | running | done | error
+  result: null, // { clean, buggy, cleanPass, buggyFail, verified, feedback } from /api/simulate
+  ranWith: '', // the testbench text that produced `result` (to detect stale results)
+  error: null,
+  ranAt: null,
+};
+
 const AppStateContext = createContext(null);
 
 export function AppStateProvider({ children }) {
   const [task, setTask] = useState(initialTask);
   const [generation, setGeneration] = useState(initialGeneration);
+  const [simulation, setSimulation] = useState(initialSimulation);
   // finished runs: { id, specPreview, simulator, status, attempts, timestamp }
   const [runs, setRuns] = useState([]);
 
@@ -26,9 +36,15 @@ export function AppStateProvider({ children }) {
   const updateTask = useCallback((patch) => setTask((t) => ({ ...t, ...patch })), []);
   const updateGeneration = useCallback((patch) => setGeneration((g) => ({ ...g, ...patch })), []);
   const resetGeneration = useCallback(() => setGeneration(initialGeneration), []);
+  const updateSimulation = useCallback((patch) => setSimulation((x) => ({ ...x, ...patch })), []);
+  const resetSimulation = useCallback(() => setSimulation(initialSimulation), []);
   const addRun = useCallback((run) => setRuns((r) => [run, ...r]), []);
 
-  const value = { task, generation, runs, updateTask, updateGeneration, resetGeneration, addRun };
+  const value = {
+    task, generation, simulation, runs,
+    updateTask, updateGeneration, resetGeneration,
+    updateSimulation, resetSimulation, addRun,
+  };
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }
 

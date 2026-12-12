@@ -3,6 +3,8 @@ import { createContext, useContext, useState, useCallback } from 'react';
 
 const initialTask = { spec: '', referenceRtl: '', buggyRtl: '', simulator: 'icarus' };
 
+const initialSimulation = { status: 'idle', result: null, ranWith: '' };
+
 const initialGeneration = {
   status: 'idle', // idle | generating | retrying | success | failed | error
   attempt: 0,
@@ -35,6 +37,7 @@ export function AppStateProvider({ children }) {
   // merge updates, e.g. updateTask({ spec: '...' })
   const updateTask = useCallback((patch) => setTask((t) => ({ ...t, ...patch })), []);
   const updateGeneration = useCallback((patch) => setGeneration((g) => ({ ...g, ...patch })), []);
+<<<<<<< HEAD
   const resetGeneration = useCallback(() => setGeneration(initialGeneration), []);
   const updateSimulation = useCallback((patch) => setSimulation((x) => ({ ...x, ...patch })), []);
   const resetSimulation = useCallback(() => setSimulation(initialSimulation), []);
@@ -45,6 +48,13 @@ export function AppStateProvider({ children }) {
     updateTask, updateGeneration, resetGeneration,
     updateSimulation, resetSimulation, addRun,
   };
+=======
+  const resetGeneration = useCallback(() => { setGeneration(initialGeneration); setSimulation(initialSimulation); }, []);
+  const updateSimulation = useCallback((patch) => setSimulation((current) => ({ ...current, ...patch })), []);
+  const addRun = useCallback((run) => setRuns((r) => [run, ...r]), []);
+
+  const value = { task, generation, simulation, runs, updateTask, updateGeneration, updateSimulation, resetGeneration, addRun };
+>>>>>>> origin/feat/p1-input-and-generate
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }
 

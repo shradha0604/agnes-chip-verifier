@@ -18,7 +18,7 @@ export function parseAgnesOutput(text) {
   if (typeof text !== 'string' || !text.trim()) throw new MalformedOutput();
   const fenced = text.match(/```(?:verilog|systemverilog|testbench)?\s*([\s\S]*?)```/i);
   const code = (fenced ? fenced[1] : text).trim();
-  if (!/\bmodule\s+tb\b/i.test(code) || !/\$finish\s*\(/i.test(code) || !/\bTB_(?:PASS|FAIL)\b/.test(code)) {
+  if (!/\bmodule\s+tb\b/i.test(code) || !/\$finish\b/i.test(code) || !/\bTB_(?:PASS|FAIL)\b/.test(code)) {
     throw new MalformedOutput('Agnes must return a Verilog testbench with module tb, TB_PASS/TB_FAIL output, and $finish.');
   }
   return code;
@@ -40,7 +40,6 @@ function buildMessages(spec, referenceRtl, buggyRtl, feedback, previousTestbench
   const designContext = [
     `Hardware specification:\n${spec || '(not provided)'}`,
     `Reference RTL (the correct DUT to verify):\n${referenceRtl?.trim() || '(not provided)'}`,
-    `Buggy RTL (use to understand likely defects; do not treat it as correct):\n${buggyRtl?.trim() || '(not provided)'}`
   ].join('\n\n');
 
   const repairContext = feedback

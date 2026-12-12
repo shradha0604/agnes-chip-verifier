@@ -44,15 +44,15 @@ app.post('/api/generate', async (req, res) => {
 });
 
 // Person 2: run the testbench on the reference (clean) and buggy RTL with Icarus.
-// body: { referenceRtl, buggyRtl, testbench, simulator? }
-// returns: { clean, buggy, cleanPass, buggyFail, verified, feedback }
-//   clean/buggy = { verdict, log, seconds }; `feedback` is what to send back to Agnes for the next retry.
 app.post('/api/simulate', async (req, res) => {
   const { referenceRtl, buggyRtl, testbench, simulator } = req.body || {};
   const missing = ['referenceRtl', 'buggyRtl', 'testbench'].filter((k) => !String(req.body?.[k] || '').trim());
   if (missing.length) return res.status(400).json({ error: `Missing field(s): ${missing.join(', ')}` });
   try {
-    res.json(await verifyTestbench({ referenceRtl, buggyRtl, testbench, simulator }));
+    const result = await verifyTestbench({ referenceRtl, buggyRtl, testbench, simulator });
+    // Simulator not installed / not supported: stop with a clear error instead of burning Agnes retries.
+    if (result.clean.verdict === 'tool_missing') return res.status(422).json({ error: result.clean.log });
+    res.json(result);
   } catch (e) {
     res.status(500).json({ error: `Simulation failed to run: ${e.message}` });
   }

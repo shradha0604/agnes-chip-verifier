@@ -5,7 +5,7 @@ import { runLoop } from '../services/loopController.js';
 
 const STATUS_LABELS = {
   idle: 'Preparing...',
-  generating: 'Generating RTL and testbench...',
+  generating: 'Generating testbench with Agnes...',
   simulating: 'Simulating...',
   retrying: 'Repairing from simulator errors...',
   success: 'Verification passed!',
@@ -14,7 +14,7 @@ const STATUS_LABELS = {
 };
 
 export default function Generate() {
-  const { task, generation, updateGeneration, resetGeneration, addRun } = useAppState();
+  const { task, generation, updateGeneration, updateSimulation, resetGeneration, addRun } = useAppState();
   const navigate = useNavigate();
   const abortRef = useRef(null);
 
@@ -24,6 +24,7 @@ export default function Generate() {
     runLoop({
       task,
       updateGeneration,
+      updateSimulation,
       addRun,
       signal: controller.signal,
       maxAttempts: generation.maxAttempts || 3,
@@ -59,6 +60,7 @@ export default function Generate() {
     runLoop({
       task,
       updateGeneration,
+      updateSimulation,
       addRun,
       signal: controller.signal,
       maxAttempts: 3,
@@ -70,7 +72,7 @@ export default function Generate() {
       <div className="generate-heading">
         <div className="eyebrow">AGNES / CLOSED-LOOP ENGINE</div>
         <h1>Generating &amp; verifying</h1>
-        <p>Agnes generates RTL, runs the selected simulator and uses failure logs to refine the design.</p>
+        <p>Agnes generates a self-checking testbench. The selected simulator checks it against your reference and buggy RTL, then returns feedback for up to three attempts.</p>
       </div>
       <section className="generation-panel">
         <div className="generation-progress-top">

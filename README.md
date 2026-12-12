@@ -1,60 +1,47 @@
 # Agnes Chip Verifier
 
-Agnes Chip Verifier is a React + Vite frontend with an Express API proxy for generating Verilog RTL and self-checking testbenches, then iterating on simulator feedback.
+React + Vite frontend with an Express proxy for Agnes testbench generation and simulator-backed verification.
 
 ## Run locally
 
-1. Install dependencies:
+1. Install dependencies: `npm install`
+2. Copy `.env.example` to `.env` and set `AGNES_API_KEY`, `AGNES_API_URL`, and `AGNES_MODEL`. Keep `.env` private; never commit it.
+3. Start the frontend and API: `npm run dev`
 
-   ```bash
-   npm install
-   ```
+Vite runs on `http://localhost:5173`; Express runs on `http://localhost:3001`.
 
-2. Copy `.env.example` to `.env` and configure the Agnes-compatible API:
+## Person 1: input and generation
 
-   ```env
-   AGNES_API_KEY=your_api_key
-   AGNES_API_URL=https://your-provider.example/v1/chat/completions
-   AGNES_MODEL=your-model
-   ```
+- `src/pages/Home.jsx`: dashboard and recent runs.
+- `src/pages/NewTask.jsx`: specification, reference RTL, buggy RTL, file uploads, and simulator selection.
+- `src/pages/Generate.jsx`: generation progress, attempt count, cancellation, and retry UI.
+- `src/services/agnes.js`: asks Agnes for ONLY a self-checking Verilog testbench (`module tb`) and validates its output.
+- `src/services/loopController.js`: orchestrates Agnes generation, simulator requests, and up to three feedback-driven attempts.
 
-3. Start the frontend and API server:
+Agnes must not generate RTL. The user's reference RTL is the correct design; buggy RTL is supplied to the simulator for comparison/defect detection.
 
-   ```bash
-   npm run dev
-   ```
+## Person 2 simulator handoff
 
-   Vite runs on `http://localhost:5173`; the Express API runs on `http://localhost:3001`.
+The frontend sends `POST /api/simulate` with this JSON body:
 
-## Person 1: input and generation flow
-
-- `src/pages/Home.jsx`: dashboard metrics, recent runs and FIFO example entry point.
-- `src/pages/NewTask.jsx` and `src/components/CodeInput.jsx`: specification, reference RTL, buggy RTL, `.v` / `.sv` file input and simulator selection.
-- `src/pages/Generate.jsx`: generation progress, attempt count, cancellation, API error recovery and navigation to results.
-- `src/services/agnes.js`: Agnes API adapter and fenced RTL/testbench response parser.
-- `src/services/loopController.js`: generate → simulate → repair orchestration (up to three verification attempts).
-
-Reference RTL is passed to Agnes as the intended behavior/interface reference. Buggy RTL is passed as an implementation to inspect, not reproduce. Both are included again when Agnes is asked to repair a failed attempt.
-
-## Simulator handoff (Person 2)
-
-The current frontend calls this interface from `src/services/simulatorMock.js`:
-
-```js
-runSimulation(rtl, testbench, simulator)
-```
-
-It expects a promise resolving to:
-
-```js
+```json
 {
-  compiled: boolean,
-  passed: boolean,
-  log: string
+  "referenceRtl": "...",
+  "buggyRtl": "...",
+  "testbench": "...",
+  "simulator": "icarus"
 }
 ```
 
-The selected simulator is `"icarus"` or `"verilator"`. Replace the mock implementation with the real simulator integration while preserving this return shape, or update `loopController.js` and the response handling together. The current mock is enabled by `USE_MOCK_SIM = true`; its predictable fail-then-pass behavior is for UI development only and is not evidence that generated RTL has actually compiled or passed simulation.
+The endpoint must return JSON containing a boolean `verified` and a `feedback` string when verification fails, for example:
+
+```json
+{ "verified": false, "feedback": "Icarus compile/runtime/assertion output" }
+```
+
+After each simulator response, the frontend stores it in simulation state as `{ status: 'done', result: data, ranWith: testbench }`. If `verified` is false, `feedback` is sent to Agnes with the previous testbench for the next attempt. Maximum: three verification attempts.
+
+`server/index.js` currently implements the `/api/generate` Agnes proxy. The `/api/simulate` route remains Person 2's implementation point in this P1 branch; a successful end-to-end run requires P2 to replace its placeholder with the real Icarus/Verilator runner.
 
 ## Checks
 
@@ -62,5 +49,3 @@ The selected simulator is `"icarus"` or `"verilator"`. Replace the mock implemen
 npm run lint
 npm run build
 ```
-
-Before a demo, test a normal generation, a simulator failure followed by repair, invalid/missing API credentials, a network/timeout error, cancellation, both RTL paste fields, `.v` and `.sv` uploads, and both simulator selections.

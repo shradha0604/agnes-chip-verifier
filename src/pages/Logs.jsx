@@ -117,7 +117,12 @@ export default function Logs() {
           badText="PASS (bug missed)"
         />
       </div>
-
+            {generation.testbench && (
+        <details className="logs-tb">
+          <summary>Generated testbench (written by Agnes)</summary>
+          <pre className="logs-pre">{generation.testbench}</pre>
+        </details>
+      )}
       {result && (
         <>
           <div className={`logs-banner ${result.verified ? 'ok' : 'bad'}`}>

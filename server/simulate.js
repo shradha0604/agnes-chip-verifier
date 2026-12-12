@@ -27,7 +27,7 @@ export async function runSimulation({ rtl, testbench, simulator = 'icarus', time
   try {
     await writeFile(path.join(dir, 'dut.v'), rtl);
     await writeFile(path.join(dir, 'tb.v'), testbench);
-    const c = await run('iverilog', ['-g2005', '-o', 'sim.out', 'tb.v', 'dut.v'], dir, timeoutMs);
+    const c = await run('iverilog', ['-g2012', '-o', 'sim.out', 'tb.v', 'dut.v'], dir, timeoutMs);
     if (c.missing) return { verdict: 'tool_missing', log: 'iverilog not found. Install Icarus Verilog and add it to PATH.', seconds: 0 };
     if (c.timedOut) return { verdict: 'timeout', log: `Compile exceeded ${timeoutMs / 1000}s.`, seconds: secs() };
     if (c.code !== 0) return { verdict: 'compile_error', log: c.out, seconds: secs() };
@@ -50,7 +50,7 @@ export function buildFeedback(clean, buggy) {
   if (['timeout', 'no_verdict', 'tool_missing'].includes(clean.verdict))
     return `Simulation on the correct design ended with '${clean.verdict}'. Log:\n${clean.log}\nMake sure it prints TB_PASS or TB_FAIL and calls $finish.`;
   if (clean.verdict === 'fail')
-    return `The testbench FAILS on the correct design, so some expected values or timing are wrong. Log:\n${clean.log}`;
+    return `The testbench FAILS on the correct design, so some expected values or timing are wrong. A common cause is comparing outputs at the same instant as the clock edge, before the design has updated (a race): if the errors show the actual value always one step behind the expected value, sample outputs a short time (for example #1) after posedge clk, or at negedge, and drive inputs away from the clock edge. Log:\n${clean.log}`;
   if (buggy.verdict === 'pass')
     return 'The testbench also PASSES on a design with a hidden bug, so it misses a behaviour from the spec. Add checks for every rule in the spec, especially edge cases (wrap-around, hold, reset).';
   if (buggy.verdict !== 'fail')

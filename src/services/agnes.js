@@ -34,6 +34,7 @@ function buildMessages(spec, referenceRtl, buggyRtl, feedback, previousTestbench
     'Generate ONLY a self-checking testbench. Do not generate or modify the DUT/RTL.',
     'The testbench top module must be named tb.',
     'Print exactly TB_PASS when all checks pass, or TB_FAIL when any check fails.',
+    'Timing rules: drive inputs on negedge clk (or #1 after posedge) and compare DUT outputs only #1 after posedge clk (or at negedge), never at the same instant as the rising edge, to avoid race conditions. Model expected values from the spec and update them with the same one-cycle delay as the DUT.',
     'Call $finish. Return Verilog code only, with no explanation and no Markdown fences.'
   ].join(' ');
 

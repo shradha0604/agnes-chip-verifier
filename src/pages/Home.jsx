@@ -20,12 +20,11 @@ function formatRelativeTime(ts) {
 export default function Home() {
   const { runs, updateTask } = useAppState();
   const navigate = useNavigate();
-
   const totalRuns = runs.length;
-  const successCount = runs.filter((r) => r.status === 'success').length;
+  const successCount = runs.filter((run) => run.status === 'success').length;
   const successRate = totalRuns ? Math.round((successCount / totalRuns) * 100) : 0;
   const avgAttempts = totalRuns
-    ? (runs.reduce((sum, r) => sum + (r.attempts || 0), 0) / totalRuns).toFixed(1)
+    ? (runs.reduce((sum, run) => sum + (run.attempts || 0), 0) / totalRuns).toFixed(1)
     : '0.0';
 
   function handleLoadFifo() {
@@ -34,77 +33,83 @@ export default function Home() {
   }
 
   return (
-    <div style={{ maxWidth: 820, margin: '24px auto', padding: '0 16px' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ margin: 0 }}>Agnes Chip Verifier</h1>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" onClick={handleLoadFifo}>
-            Load FIFO example
-          </button>
-          <button type="button" onClick={() => navigate('/new')}>
-            Start New Task
-          </button>
+    <main className="dashboard">
+      <section className="dashboard-hero">
+        <div className="hero-copy">
+          <div className="eyebrow"><span className="status-dot" /> RTL VERIFICATION WORKSPACE</div>
+          <h1>Verification<br /><span>Overview</span></h1>
+          <p>Generate, simulate and refine RTL designs with Agnes' closed-loop verification workflow.</p>
+          <div className="hero-actions">
+            <button className="button button-primary" type="button" onClick={() => navigate('/new')}>
+              <span aria-hidden="true">＋</span> New Verification
+            </button>
+            <button className="button button-secondary" type="button" onClick={handleLoadFifo}>
+              Load FIFO Example
+            </button>
+          </div>
         </div>
-      </header>
-
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 28 }}>
-        <div style={{ border: '1px solid #ddd', borderRadius: 6, padding: 14 }}>
-          <div style={{ fontSize: 13, color: '#555' }}>Total Runs</div>
-          <div style={{ fontSize: 24, fontWeight: 700 }}>{totalRuns}</div>
-        </div>
-        <div style={{ border: '1px solid #ddd', borderRadius: 6, padding: 14 }}>
-          <div style={{ fontSize: 13, color: '#555' }}>Success Rate</div>
-          <div style={{ fontSize: 24, fontWeight: 700 }}>{successRate}%</div>
-        </div>
-        <div style={{ border: '1px solid #ddd', borderRadius: 6, padding: 14 }}>
-          <div style={{ fontSize: 13, color: '#555' }}>Average Attempts</div>
-          <div style={{ fontSize: 24, fontWeight: 700 }}>{avgAttempts}</div>
+        <div className="hero-art" aria-hidden="true">
+          <div className="chip-frame">
+            <div className="chip-topline"><span>AGNES / CORE</span><span>01</span></div>
+            <div className="chip-symbol">A</div>
+            <div className="chip-name">CHIP<br />VERIFIER</div>
+            <div className="chip-circuit circuit-one" />
+            <div className="chip-circuit circuit-two" />
+            <div className="chip-bottomline"><span>RTL ENGINE</span><span>● ONLINE</span></div>
+          </div>
+          <div className="hero-orbit orbit-one" />
+          <div className="hero-orbit orbit-two" />
         </div>
       </section>
 
-      <section>
-        <h2 style={{ marginBottom: 12 }}>Recent runs</h2>
+      <section className="metrics-grid" aria-label="Verification metrics">
+        <article className="metric-card">
+          <div className="metric-top"><span className="metric-icon">▤</span><span className="metric-label">TOTAL RUNS</span></div>
+          <div className="metric-value">{totalRuns}</div>
+          <div className="metric-foot">Verification jobs started</div>
+        </article>
+        <article className="metric-card metric-highlight">
+          <div className="metric-top"><span className="metric-icon">✓</span><span className="metric-label">SUCCESS RATE</span></div>
+          <div className="metric-value">{successRate}<small>%</small></div>
+          <div className="metric-foot">{successCount} successful {successCount === 1 ? 'run' : 'runs'}</div>
+        </article>
+        <article className="metric-card">
+          <div className="metric-top"><span className="metric-icon">↻</span><span className="metric-label">AVG. ATTEMPTS</span></div>
+          <div className="metric-value">{avgAttempts}<small>/ 3</small></div>
+          <div className="metric-foot">Average repair iterations</div>
+        </article>
+      </section>
+
+      <section className="runs-section">
+        <div className="section-heading">
+          <div><div className="eyebrow">ACTIVITY</div><h2>Recent verifications</h2></div>
+          <button className="text-link" type="button" onClick={() => navigate('/logs')}>View logs <span>↗</span></button>
+        </div>
         {runs.length === 0 ? (
-          <p style={{ color: '#666' }}>No runs yet</p>
+          <div className="empty-runs">
+            <div className="empty-icon">⌁</div>
+            <h3>Your verification history starts here</h3>
+            <p>Start a new task or load the FIFO example to run your first RTL verification.</p>
+            <button className="button button-secondary" type="button" onClick={handleLoadFifo}>Try the FIFO example <span>→</span></button>
+          </div>
         ) : (
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
-            {runs.map((run) => (
-              <li
-                key={run.id}
-                style={{
-                  border: '1px solid #ddd',
-                  borderRadius: 6,
-                  padding: 12,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <span style={{ fontFamily: 'monospace', fontSize: 13 }}>
-                  {(run.specPreview || '').slice(0, 60)}
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13 }}>
-                  <span>{run.simulator}</span>
-                  <span
-                    style={{
-                      padding: '2px 8px',
-                      borderRadius: 12,
-                      background: run.status === 'success' ? '#dcfce7' : '#fee2e2',
-                      color: run.status === 'success' ? '#166534' : '#991b1b',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {run.status}
-                  </span>
-                  <span>{run.attempts}/3</span>
-                  <span style={{ color: '#666' }}>{formatRelativeTime(run.timestamp)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="runs-table-wrap">
+            <table className="runs-table">
+              <thead><tr><th>DESIGN / SPECIFICATION</th><th>SIMULATOR</th><th>STATUS</th><th>ATTEMPTS</th><th>WHEN</th></tr></thead>
+              <tbody>{runs.map((run) => (
+                <tr key={run.id}>
+                  <td className="run-name">{run.specPreview || 'Untitled verification'}</td>
+                  <td><span className="simulator-tag">{run.simulator}</span></td>
+                  <td><span className={`run-status ${run.status === 'success' ? 'is-success' : 'is-failed'}`}>{run.status}</span></td>
+                  <td>{run.attempts}/3</td>
+                  <td className="run-time">{formatRelativeTime(run.timestamp)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
         )}
       </section>
-    </div>
+      <footer className="dashboard-footer"><span>AGNES CHIP VERIFIER</span><span>GENERATE · SIMULATE · IMPROVE</span></footer>
+    </main>
   );
 }

@@ -37,16 +37,28 @@ function buildProviderPayload(messages) {
   };
 }
 
-function buildMessages(spec, feedback, previousCode) {
+function buildMessages(spec, feedback, previousCode, referenceRtl = '', buggyRtl = '') {
   const system =
     'You are an expert Verilog/SystemVerilog RTL and verification engineer. ' +
     'Output ONLY two fenced code blocks: one ```verilog block for the module and one ```testbench block for the self-checking testbench. ' +
     'Do not include any other text.';
 
+  const suppliedDesigns = [
+    referenceRtl?.trim()
+      ? `Reference RTL (use this as the intended functional reference; preserve its behavior and interface):\n\`\`\`verilog\n${referenceRtl.trim()}\n\`\`\``
+      : '',
+    buggyRtl?.trim()
+      ? `Buggy RTL (inspect this implementation for defects; do not reproduce its bugs):\n\`\`\`verilog\n${buggyRtl.trim()}\n\`\`\``
+      : '',
+  ].filter(Boolean).join('\n\n');
+
   if (!feedback) {
     return [
       { role: 'system', content: system },
-      { role: 'user', content: `Specification:\n${spec}` },
+      {
+        role: 'user',
+        content: `Specification:\n${spec}${suppliedDesigns ? `\n\n${suppliedDesigns}` : ''}\n\nGenerate a correct RTL implementation and a self-checking testbench for the specification.`,
+      },
     ];
   }
 
@@ -58,6 +70,7 @@ function buildMessages(spec, feedback, previousCode) {
       role: 'user',
       content:
         `Original specification:\n${spec}\n\n` +
+        (suppliedDesigns ? `${suppliedDesigns}\n\n` : '') +
         `Previous Verilog:\n\`\`\`verilog\n${prevRtl}\n\`\`\`\n\n` +
         `Previous Testbench:\n\`\`\`testbench\n${prevTb}\n\`\`\`\n\n` +
         `Simulator error log:\n${feedback}\n\n` +
@@ -85,8 +98,8 @@ function sleep(ms, signal) {
 /**
  * Call POST /api/generate with 60s timeout and 429/5xx exponential backoff (max 2 retries).
  */
-export async function generateRtl(spec, feedback = null, previousCode = null, signal = null) {
-  const payload = buildProviderPayload(buildMessages(spec, feedback, previousCode));
+export async function generateRtl(spec, feedback = null, previousCode = null, signal = null, referenceRtl = '', buggyRtl = '') {
+  const payload = buildProviderPayload(buildMessages(spec, feedback, previousCode, referenceRtl, buggyRtl));
   const maxRetries = 2;
 
   for (let retry = 0; retry <= maxRetries; retry++) {

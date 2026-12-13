@@ -1,0 +1,97 @@
+/* src/shared/styles.css - shared look for all 6 screens */
+
+:root {
+  --bg: #0f1419;
+  --panel: #1a212b;
+  --border: #2d3748;
+  --text: #e6edf3;
+  --muted: #8b98a8;
+  --accent: #4f8ef7;
+  --pass: #2ea043;
+  --fail: #e5484d;
+  --warn: #d9a41a;
+  --unverified: #d9a41a;
+  --verified: #2ea043;
+  --radius: 8px;
+  --mono: "Fira Code", Consolas, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  margin: 0;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+/* Code and log panels */
+.code-panel,
+.log-panel {
+  background: #0b0f14;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 420px;
+}
+
+/* Status badges */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-pass       { background: #12301b; color: var(--pass); }
+.badge-fail       { background: #3a1517; color: var(--fail); }
+.badge-bug-caught { background: #12301b; color: var(--pass); }
+.badge-missed     { background: #3a1517; color: var(--fail); }
+.badge-unverified { background: #3a2f0e; color: var(--unverified); }
+.badge-verified   { background: #12301b; color: var(--verified); }
+
+/* Buttons */
+.btn {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 14px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-approve { background: var(--pass); border-color: var(--pass); color: #fff; }
+.btn-revise  { background: var(--warn); border-color: var(--warn); color: #000; }
+.btn-reject  { background: var(--fail); border-color: var(--fail); color: #fff; }
+
+/* Edge-state banners (retry n/3, failed, Agnes unavailable) */
+.banner {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.banner-info  { border-color: var(--accent); }
+.banner-warn  { border-color: var(--warn); }
+.banner-error { border-color: var(--fail); }
+
+/* Telemetry cards on the report screen */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.metric-value { font-size: 28px; font-weight: 700; }
+.metric-label { color: var(--muted); font-size: 13px; }

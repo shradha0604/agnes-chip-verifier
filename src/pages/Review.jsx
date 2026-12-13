@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppState } from '../state/appState.jsx';
+import { setState } from '../shared/appState.js';
 import './Review.css';
 
 const SAMPLE_TASK = { spec: '2-bit counter with synchronous reset', buggyRtl: '// reset ignored' };
@@ -17,12 +18,12 @@ const SAMPLE_RUN = {
 };
 
 export default function Review() {
-  const { task, generation, updateTask, updateGeneration } = useAppState();
+  const { task, generation, simulation, updateTask, updateGeneration } = useAppState();
   const navigate = useNavigate();
   const [revising, setRevising] = useState(false);
   const [comment, setComment] = useState('');
 
-  const { status, testbench, rtl, history, buggyResult, review } = generation;
+  const { status, testbench, rtl, history, review } = generation;
 
   if (!testbench || !['success', 'failed'].includes(status)) {
     return (
@@ -42,20 +43,51 @@ export default function Review() {
   // A decision only counts for the exact code it was made on.
   const decision = review?.testbench === testbench && review?.rtl === rtl ? review.decision : null;
 
+  // Real simulator result from Screen 4, ignored if it belongs to an older testbench.
+  const sim = simulation?.result && simulation.ranWith === testbench ? simulation.result : null;
+  const buggyResult = sim ? { passed: !sim.buggyFail, log: sim.buggy.log } : generation.buggyResult;
+
   const hasBuggy = Boolean(task.buggyRtl?.trim());
   let bugCheck = 'Not tested (no buggy RTL)';
   if (hasBuggy && !buggyResult) bugCheck = 'Not run yet';
   if (hasBuggy && buggyResult) bugCheck = buggyResult.passed ? 'Bug missed' : 'Bug caught';
 
-  const passed = status === 'success';
+  const passed = sim ? sim.cleanPass : status === 'success';
   const canApprove = passed && (!hasBuggy || bugCheck === 'Bug caught');
   const blockReason = !passed
     ? 'You cannot approve: the testbench did not pass within the attempt limit.'
     : !canApprove && 'You cannot approve until the testbench catches the buggy RTL.';
 
-  const decide = (value) => updateGeneration({ review: { decision: value, testbench, rtl, at: Date.now() } });
+    const decide = (decision) => updateGeneration({ review: { decision, testbench, rtl, at: Date.now() } });
+
+  function approve() {
+    decide('approved');
+    setState({
+      approved: true,
+      simulatorPassed: Boolean(sim?.verified), // only a real simulator run counts
+      testbenchCode: testbench,
+      simLogs: logs,
+      cleanRtlResult: passed ? 'pass' : 'fail',
+      buggyRtlResult: { 'Bug caught': 'bug-caught', 'Bug missed': 'missed' }[bugCheck] || null,
+      attempt: generation.attempt,
+      inputs: {
+        spec: task.spec,
+        rtlCode: task.referenceRtl || rtl,
+        buggyRtlCode: task.buggyRtl || '',
+        simulator: task.simulator || 'icarus',
+      },
+    });
+    navigate('/report');
+  }
+
+  function reject() {
+    decide('rejected');
+    setState({ approved: false });
+    navigate('/new');
+  }
 
   function sendRevision() {
+    setState({ approved: false, simulatorPassed: false, reviewComment: comment.trim() });
     updateGeneration({ reviewComment: comment.trim(), review: null });
     navigate('/generate');
   }
@@ -66,6 +98,7 @@ export default function Review() {
   }[decision] || 'Unverified AI suggestion, waiting for your decision';
 
   const logs = [
+    sim && `Correct RTL run\n${sim.clean.log}`,
     ...(history || []).map((h) => `Attempt ${h.attempt}\n${h.errors || h.log || 'Passed (log not saved)'}`),
     buggyResult && `Buggy RTL run\n${buggyResult.log}`,
   ].filter(Boolean).join('\n\n');
@@ -101,14 +134,14 @@ export default function Review() {
       <div className="rv-actions">
         {!decision && (
           <>
-            <button className="rv-btn primary" disabled={!canApprove} onClick={() => decide('approved')}>Approve</button>
+            <button className="rv-btn primary" disabled={!canApprove} onClick={approve}>Approve</button>
             <button className="rv-btn" onClick={() => setRevising(!revising)}>Revise</button>
-            <button className="rv-btn danger" onClick={() => decide('rejected')}>Reject</button>
+            <button className="rv-btn danger" onClick={reject}>Reject</button>
           </>
         )}
         {decision === 'approved' && <button className="rv-btn primary" onClick={() => navigate('/report')}>View report</button>}
         {decision === 'rejected' && <button className="rv-btn primary" onClick={() => navigate('/new')}>Edit spec or RTL</button>}
-        {decision && <button className="rv-btn" onClick={() => updateGeneration({ review: null })}>Undo decision</button>}
+        {decision && <button className="rv-btn" onClick={() => { updateGeneration({ review: null }); setState({ approved: false }); }}>Undo decision</button>}
       </div>
 
       {revising && !decision && (
